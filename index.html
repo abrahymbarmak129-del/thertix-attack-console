@@ -104,6 +104,8 @@
     .chip { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--sand); }
     .chip-blocked, .chip-banned, .chip-rate, .chip-emergency { background: #fdeced; color: #a3111c; }
     .chip-allowed { background: #eaf2f0; color: #2f5d52; }
+    .chip-skipped { background: #eef1f5; color: #5a6a82; }
+    .chip-error { background: #fdeced; color: #a3111c; }
     .event-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 220px; }
     .event-name { font-size: 14px; font-weight: 600; }
     .event-meta { font-size: 12px; line-height: 18px; color: var(--ink-2); overflow-wrap: anywhere; }
@@ -119,20 +121,20 @@
 <body>
 <main class="page">
     <h1>Thertix attack console</h1>
-    <p class="fact">14 attack types, mock target only</p>
-    <p class="intro">Pick a target, fire an attack, and watch Sentinel decide: blocked, monitored or let through. Nothing leaves your own browser.</p>
+    <p class="fact">14 attack types · mock by default, or a gateway you run</p>
+    <p class="intro">Pick a target, fire an attack, and watch Sentinel decide: blocked, monitored or let through. Left on the default, nothing leaves your own browser.</p>
 
     <h2>Target</h2>
     <div class="field">
         <label for="target">Target base URL</label>
         <input id="target" type="text" value="mock://sentinel-in-page" spellcheck="false" autocomplete="off">
     </div>
-    <p>This public page fires at the built-in mock gateway only. The field is here so you can see the rule: type anything else and the console refuses it before anything happens. No request goes to sentinel-gateway.onrender.com or to any other host.</p>
+    <p><strong>mock://sentinel-in-page</strong> keeps everything in this tab: the in-page mock gateway decides, and no request goes anywhere. Replace it with the address of a gateway you run yourself, such as <code>http://127.0.0.1:8600</code>, and the console sends the real requests there and shows the real answer. Point it only at a system you own.</p>
     <div class="refused" id="target-error" hidden></div>
-    <p class="status">Ready. Every attack below is decided inside this page.</p>
+    <p class="status">Ready. The mode is read from the target field above.</p>
 
     <h2>Attacks</h2>
-    <p>Every payload is an inert, representative string. The console sends it to the mock gateway, records the answer, and stops there. No exploit runs and no data is read.</p>
+    <p>Every payload is an inert, representative string. In mock mode it never leaves the page; in live mode it is a real request to your own gateway, which blocks it. No exploit runs and no data is read.</p>
     <div class="actions">
         <button type="button" class="btn" id="fire-all">Fire all 14 attacks</button>
         <button type="button" class="btn btn-ghost" id="reset">Reset counters</button>
@@ -149,7 +151,7 @@
         <div class="stat"><span class="num" id="stat-bans">0</span><span class="label">Bans issued</span></div>
         <div class="stat"><span class="num" id="stat-rate">0%</span><span class="label">Block rate</span></div>
     </div>
-    <p class="hint">Each fire comes from its own simulated client address (192.0.2.x), so one attack's ban or rate window does not hide the next attack's decision. Within a fire the address stays the same, which is why the brute force ends in a ban.</p>
+    <p class="hint">In mock mode each fire comes from its own simulated client address (192.0.2.x), so one attack's ban or rate window does not hide the next attack's decision. Within a fire the address stays the same, which is why the brute force ends in a ban. In live mode the address is your real one, so a ban or rate window can carry over to the next attack.</p>
 
     <div class="mode">
         <span class="mode-label" id="mode-label">Protection mode</span>
@@ -172,14 +174,15 @@
     <h2>What is real here</h2>
     <ul class="plain">
         <li>The mock gateway is a line-by-line port of waf.js and the request order in server.js from the sentinel repo, so it blocks on the same rules, scores and thresholds.</li>
-        <li>Nothing on this page makes a network request. It fires at the mock only, so no traffic reaches the deployed gateway or any other host.</li>
-        <li>The counts are this session in your browser, not your Supabase database.</li>
-        <li>Each fire uses its own simulated client address, so the ban and rate-limit counters stay readable attack by attack.</li>
-        <li>The rate flood sends all 130 requests to the mock, because they never leave the page.</li>
+        <li>On the default target, nothing on this page makes a network request. It fires at the mock only.</li>
+        <li>On a live target, every step is a real request to the gateway you named, and each decision comes back from that gateway, not from the mock. The scanner user-agent attack is skipped there, because a browser cannot set User-Agent.</li>
+        <li>The counts are this session in your browser. The Supabase dashboard reads its own tables, and the gateway fills them when it is configured to.</li>
+        <li>In mock mode each fire uses its own simulated client address, so the ban and rate-limit counters stay readable attack by attack.</li>
+        <li>In mock mode the rate flood sends all 130 requests in-page. In live mode they are 130 real requests, so the gateway's own rate limit decides.</li>
     </ul>
     <div class="note">
         <strong>Scope</strong>
-        This page fires at itself. It is a demo console for your own platform, not a scanner, and it cannot be pointed anywhere else.
+        The default target fires at itself. Live mode exists so you can aim the console at a gateway you run on your own machine; it will refuse any target that is neither the mock nor an http(s) address.
     </div>
     <p class="closing">Built 16 December 2026 from the sentinel repo. The mock gateway is a local copy of your rule engine, not your deployed server.</p>
 </main>
